@@ -7,6 +7,8 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [v0.3.1] - 2026-12-18
+
 ### Fixed
 
 - `Save` failed on Windows for every file with `sync …: Access is denied`. It
