@@ -3,10 +3,35 @@ package sofa
 import (
 	"errors"
 	"io/fs"
+	"os"
+	"path/filepath"
 	"runtime"
 	"syscall"
 	"testing"
 )
+
+// TestSyncFile guards Save on Windows, where a file can only be flushed
+// through a handle that was opened for writing.
+func TestSyncFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "data.bin")
+	if err := os.WriteFile(path, []byte("sofa"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := syncFile(path); err != nil {
+		t.Fatalf("syncFile() error = %v", err)
+	}
+	if err := syncFile(filepath.Join(t.TempDir(), "missing")); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("syncFile(missing) error = %v, want fs.ErrNotExist", err)
+	}
+}
+
+// TestSyncDir checks that a directory sync either succeeds or fails only in
+// the way Save tolerates.
+func TestSyncDir(t *testing.T) {
+	if err := syncDir(t.TempDir()); err != nil && !syncUnsupported(err) {
+		t.Fatalf("syncDir() error = %v", err)
+	}
+}
 
 func TestSyncUnsupported(t *testing.T) {
 	if runtime.GOOS == "windows" {
