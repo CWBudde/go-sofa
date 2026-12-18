@@ -8,15 +8,23 @@ permissions:
 
 jobs:
   test-unit:
-    name: test-unit (Go ${{ matrix.go-version || 'from go.mod' }})
-    runs-on: ubuntu-latest
+    name: test-unit (Go ${{ matrix.go-version || 'from go.mod' }}${{ matrix.os == 'windows-latest' && ', Windows' || '' }})
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
     strategy:
       fail-fast: false
       matrix:
         include:
           # The minimum version from go.mod, and the latest release.
-          - go-version-file: go.mod
-          - go-version: stable
+          - os: ubuntu-latest
+            go-version-file: go.mod
+          - os: ubuntu-latest
+            go-version: stable
+          # Save syncs and renames files, which behaves differently on Windows.
+          - os: windows-latest
+            go-version: stable
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
