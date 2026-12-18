@@ -518,8 +518,10 @@ func TestOpenLazyClosesFile(t *testing.T) {
 	if err := f.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := osf.Stat(); !errors.Is(err, os.ErrClosed) {
-		t.Errorf("Stat after Close: %v, want os.ErrClosed", err)
+	// A second Close reports os.ErrClosed on every platform; Stat does not,
+	// because Windows answers "The handle is invalid" for a closed file.
+	if err := osf.Close(); !errors.Is(err, os.ErrClosed) {
+		t.Errorf("second Close: %v, want os.ErrClosed", err)
 	}
 }
 

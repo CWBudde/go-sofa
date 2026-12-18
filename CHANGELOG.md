@@ -7,6 +7,13 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- `Save` failed on Windows for every file with `sync …: Access is denied`. It
+  synced the temporary file through a read-only handle, and Windows flushes
+  only through a handle opened for writing. The unit tests now also run on
+  Windows in CI.
+
 ## [v0.3.0] - 2026-10-04
 
 ### Changed

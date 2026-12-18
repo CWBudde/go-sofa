@@ -152,7 +152,7 @@ func (f *File) Save(path string, opts ...SaveOption) (err error) {
 	}
 	// Persist the directory entry. Platforms and filesystems that cannot
 	// fsync a directory are tolerated; real I/O errors are returned.
-	if err := syncFile(dir); err != nil && !syncUnsupported(err) {
+	if err := syncDir(dir); err != nil && !syncUnsupported(err) {
 		return fmt.Errorf("sync directory %s: %w", dir, err)
 	}
 	return nil
@@ -260,8 +260,21 @@ func (c *commitWriter) Write(p []byte) (int, error) {
 // inject a failure late in Save.
 var saveTestHook func() error
 
-// syncFile opens name and fsyncs it.
+// syncFile opens the regular file name and fsyncs it. The file is opened for
+// writing because Windows flushes only through a handle with write access; a
+// read-only handle fails there with "Access is denied".
 func syncFile(name string) error {
+	fd, err := os.OpenFile(name, os.O_RDWR, 0) //nolint:gosec // path chosen by Save
+	if err != nil {
+		return err
+	}
+	return errors.Join(fd.Sync(), fd.Close())
+}
+
+// syncDir opens the directory name and fsyncs it, which persists a rename
+// inside it. A directory cannot be opened for writing, so it is opened
+// read-only; see syncUnsupported for the errors Save tolerates.
+func syncDir(name string) error {
 	fd, err := os.Open(name) //nolint:gosec // path chosen by Save
 	if err != nil {
 		return err
